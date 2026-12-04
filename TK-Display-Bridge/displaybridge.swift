@@ -256,6 +256,7 @@ final class Programm: NSObject, NSApplicationDelegate, NSWindowDelegate {
     var wach: NSObjectProtocol?
     var zeigtBild = false
     var tastenWaechter: Any?
+    var probe = false
 
     var sofortZeigen: Bool {
         get { UserDefaults.standard.object(forKey: "sofortZeigen") as? Bool ?? true }
@@ -282,6 +283,7 @@ final class Programm: NSObject, NSApplicationDelegate, NSWindowDelegate {
         bildAnsicht = BildAnsicht(sitzung: aufnahme.sitzung)
         baueStart()
         zeigeStart()
+        if probe { return }
         fenster.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
 
@@ -589,6 +591,23 @@ if let i = args.firstIndex(of: "--symbol"), i + 1 < args.count { maleSymbol(args
 
 let app = NSApplication.shared
 let programm = Programm()
+if let i = args.firstIndex(of: "--probe"), i + 1 < args.count {
+    // Baut die Startansicht ohne Fenster auf dem Bildschirm und legt sie als Bild ab (Prüfung nach dem Bau).
+    programm.probe = true
+    programm.applicationDidFinishLaunching(Notification(name: NSApplication.didFinishLaunchingNotification))
+    let v = programm.start
+    v.wantsLayer = true
+    v.layer?.backgroundColor = programm.fenster.backgroundColor.cgColor
+    v.layoutSubtreeIfNeeded()
+    let rep = v.bitmapImageRepForCachingDisplay(in: v.bounds)!
+    v.cacheDisplay(in: v.bounds, to: rep)
+    try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: args[i + 1]))
+    print("Ansicht \(Int(v.bounds.width)) × \(Int(v.bounds.height))")
+    for k in programm.liste.arrangedSubviews {
+        print("  Kachel \(k.accessibilityLabel() ?? "?") · \(Int(k.frame.width)) × \(Int(k.frame.height)) bei y \(Int(k.frame.minY))")
+    }
+    exit(0)
+}
 app.delegate = programm
 app.setActivationPolicy(.regular)
 app.run()
