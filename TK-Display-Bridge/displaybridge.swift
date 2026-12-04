@@ -19,6 +19,8 @@ let KEINE_QUELLE = ["virtual", "teams", "obs", "zoom", "snap", "desk view", "sch
 
 func istBildquelle(_ g: AVCaptureDevice) -> Bool {
     let n = g.localizedName.lowercased()
+    if g.isContinuityCamera || n.contains("iphone") || n.contains("ipad") { return false } // Kamera, kein Bildschirm
+    if g.transportType == 0x76697274 { return false } // 'virt': Programm, kein Gerät
     return !KEINE_QUELLE.contains { n.contains($0) }
 }
 
